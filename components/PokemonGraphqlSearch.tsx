@@ -87,7 +87,7 @@ export default function PokemonGraphqlSearch() {
       id={POKEDEX_WORKSPACE_SECTION_IDS.graphqlSearch}
       aria-labelledby="graphql-search-heading"
       tabIndex={-1}
-      className="shadow-elevated border-outline bg-surface-elevated w-full scroll-mt-20 rounded-lg border-2 p-4 sm:p-6"
+      className="shadow-elevated border-outline bg-surface-elevated w-full scroll-mt-3 rounded-lg border-2 p-4 sm:p-6 md:scroll-mt-20"
     >
       <div className="mb-5">
         <h2 id="graphql-search-heading" className="text-2xl font-bold">

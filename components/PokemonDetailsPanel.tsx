@@ -70,7 +70,7 @@ export default function PokemonDetailsPanel({
       id={POKEDEX_WORKSPACE_SECTION_IDS.dossier}
       aria-labelledby="selected-pokemon-heading"
       tabIndex={0}
-      className="bg-panel order-1 w-full min-w-0 scroll-mt-20 motion-safe:animate-[dossier-reveal_240ms_ease-out] md:order-2 md:min-h-0 md:overflow-y-auto"
+      className="bg-panel order-1 w-full min-w-0 scroll-mt-3 motion-safe:animate-[dossier-reveal_240ms_ease-out] md:order-2 md:min-h-0 md:scroll-mt-20 md:overflow-y-auto"
     >
       <h2
         id="selected-pokemon-heading"
