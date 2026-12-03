@@ -18,14 +18,14 @@ function getRenderedPokemonHrefs() {
     .map((link) => link.getAttribute("href"))
 }
 
-function approachCatalogBoundary(scrollTop = 0) {
+function approachCatalogBoundary(scrollTop = 0, scrollHeight = 2_000) {
   const navigation = screen.getByRole("navigation", {
     name: "Pokémon catalog",
   })
 
   Object.defineProperties(navigation, {
     clientHeight: { configurable: true, value: 200 },
-    scrollHeight: { configurable: true, value: 2_000 },
+    scrollHeight: { configurable: true, value: scrollHeight },
   })
   navigation.scrollTop = scrollTop
   fireEvent.scroll(navigation)
@@ -176,6 +176,21 @@ describe("ProgressivePokemonCatalogList", () => {
     expect(getRenderedPokemonHrefs()).toHaveLength(61)
   })
 
+  it("prepares both directions when both boundaries are near in a scrollable pane", () => {
+    render(
+      <ProgressivePokemonCatalogList
+        currentPokemonId={500}
+        pokemons={POKEMON_CATALOG}
+      />,
+    )
+
+    approachCatalogBoundary(100, 400)
+
+    const hrefs = getRenderedPokemonHrefs()
+    expect(hrefs.at(0)).toBe("/pokemon/450")
+    expect(hrefs.at(-1)).toBe("/pokemon/550")
+  })
+
   it("expands only toward the bottom when the lower boundary is approached", () => {
     const animationFrameCallbacks: Array<FrameRequestCallback> = []
 
@@ -228,51 +243,56 @@ describe("ProgressivePokemonCatalogList", () => {
     expect(getRenderedPokemonHrefs()).toHaveLength(61)
   })
 
-  it("uses the window sentinel observer when the catalog has no internal overflow", () => {
-    const animationFrameCallbacks: Array<FrameRequestCallback> = []
+  it.each([
+    { id: 500, scrollDelta: 400, start: -4, end: 1.5, first: 490, last: 550 },
+    { id: 500, scrollDelta: -400, start: -0.5, end: 4, first: 450, last: 510 },
+    { id: 500, scrollDelta: 400, start: -4, end: 0.1, first: 490, last: 510 },
+    { id: 500, scrollDelta: -400, start: 1.5, end: 5, first: 490, last: 510 },
+    { id: 500, scrollDelta: 400, start: -0.5, end: 4, first: 490, last: 510 },
+    { id: 500, scrollDelta: -400, start: -4, end: 1.5, first: 490, last: 510 },
+    { id: 500, scrollDelta: 0, start: -0.5, end: 1.5, first: 490, last: 510 },
+    { id: 1, scrollDelta: -400, start: -0.5, end: 2, first: 1, last: 21 },
+    {
+      id: 1025,
+      scrollDelta: 400,
+      start: -2,
+      end: 1.5,
+      first: 1005,
+      last: 1025,
+    },
+  ])(
+    "reveals $first–$last on dossier $id after a $scrollDelta px page scroll with catalog edges at $start and $end viewport heights",
+    ({ id, scrollDelta, start, end, first, last }) => {
+      const initialScrollY = window.innerHeight
+      const windowScroll = vi
+        .spyOn(window, "scrollY", "get")
+        .mockReturnValue(initialScrollY)
+      render(
+        <ProgressivePokemonCatalogList
+          currentPokemonId={id}
+          pokemons={POKEMON_CATALOG}
+        />,
+      )
+      const navigation = screen.getByRole("navigation", {
+        name: "Pokémon catalog",
+      })
+      const before = navigation.firstElementChild!
+      const after = navigation.lastElementChild!
+      vi.spyOn(before, "getBoundingClientRect").mockReturnValue(
+        DOMRect.fromRect({ y: start * window.innerHeight }),
+      )
+      vi.spyOn(after, "getBoundingClientRect").mockReturnValue(
+        DOMRect.fromRect({ y: end * window.innerHeight }),
+      )
 
-    vi.spyOn(window, "requestAnimationFrame").mockImplementation((callback) => {
-      animationFrameCallbacks.push(callback)
-      return animationFrameCallbacks.length
-    })
+      windowScroll.mockReturnValue(initialScrollY + scrollDelta)
+      fireEvent.scroll(window)
 
-    render(
-      <ProgressivePokemonCatalogList
-        currentPokemonId={500}
-        pokemons={POKEMON_CATALOG}
-      />,
-    )
-
-    const navigation = screen.getByRole("navigation", {
-      name: "Pokémon catalog",
-    })
-    const beforeSentinel = navigation.firstElementChild
-    const afterSentinel = navigation.lastElementChild
-
-    if (!(beforeSentinel instanceof HTMLElement))
-      throw new Error("The before sentinel is unavailable.")
-    if (!(afterSentinel instanceof HTMLElement))
-      throw new Error("The after sentinel is unavailable.")
-
-    Object.defineProperties(navigation, {
-      clientHeight: { configurable: true, value: 200 },
-      scrollHeight: { configurable: true, value: 200 },
-    })
-    vi.spyOn(beforeSentinel, "getBoundingClientRect").mockReturnValue({
-      bottom: 0,
-    } as DOMRect)
-    vi.spyOn(afterSentinel, "getBoundingClientRect").mockReturnValue({
-      top: 0,
-    } as DOMRect)
-
-    const initialBufferCallback = animationFrameCallbacks.shift()
-    act(() => {
-      initialBufferCallback?.(0)
-    })
-    fireEvent.scroll(window)
-
-    expect(getRenderedPokemonHrefs()).toHaveLength(141)
-  })
+      const hrefs = getRenderedPokemonHrefs()
+      expect(hrefs.at(0)).toBe(`/pokemon/${first}`)
+      expect(hrefs.at(-1)).toBe(`/pokemon/${last}`)
+    },
+  )
 
   it("does not expand after the initial frame is cancelled by unmounting", () => {
     const animationFrameCallbacks = mockAnimationFrameQueue()
@@ -362,6 +382,7 @@ describe("ProgressivePokemonCatalogList", () => {
   })
 
   it("skips window sentinel work when the catalog already has internal overflow", () => {
+    const windowScroll = vi.spyOn(window, "scrollY", "get").mockReturnValue(0)
     render(
       <ProgressivePokemonCatalogList
         currentPokemonId={500}
@@ -377,41 +398,7 @@ describe("ProgressivePokemonCatalogList", () => {
       scrollHeight: { configurable: true, value: 2_000 },
     })
 
-    fireEvent.scroll(window)
-
-    expect(getRenderedPokemonHrefs()).toHaveLength(21)
-  })
-
-  it("ignores distant window sentinels", () => {
-    render(
-      <ProgressivePokemonCatalogList
-        currentPokemonId={500}
-        pokemons={POKEMON_CATALOG}
-      />,
-    )
-
-    const navigation = screen.getByRole("navigation", {
-      name: "Pokémon catalog",
-    })
-    const beforeSentinel = navigation.firstElementChild
-    const afterSentinel = navigation.lastElementChild
-
-    if (!(beforeSentinel instanceof HTMLElement))
-      throw new Error("The before sentinel is unavailable.")
-    if (!(afterSentinel instanceof HTMLElement))
-      throw new Error("The after sentinel is unavailable.")
-
-    Object.defineProperties(navigation, {
-      clientHeight: { configurable: true, value: 200 },
-      scrollHeight: { configurable: true, value: 200 },
-    })
-    vi.spyOn(beforeSentinel, "getBoundingClientRect").mockReturnValue({
-      bottom: -3_000,
-    } as DOMRect)
-    vi.spyOn(afterSentinel, "getBoundingClientRect").mockReturnValue({
-      top: 3_000,
-    } as DOMRect)
-
+    windowScroll.mockReturnValue(100)
     fireEvent.scroll(window)
 
     expect(getRenderedPokemonHrefs()).toHaveLength(21)
