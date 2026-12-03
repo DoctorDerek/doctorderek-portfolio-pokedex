@@ -28,7 +28,7 @@ const PIKACHU_GRAPHQL_RESPONSE = {
 }
 
 test.describe("GraphQL Pokémon research", () => {
-  test("submits one bounded request and reuses the identical result", async ({
+  test("submits once, reuses the result and returns to the research workspace", async ({
     page,
   }) => {
     let requestCount = 0
@@ -66,6 +66,12 @@ test.describe("GraphQL Pokémon research", () => {
     const pokemonName = page.getByRole("searchbox", { name: "Pokémon name" })
     const graphqlSearch = page.getByRole("button", { name: "GraphQL Search" })
 
+    await page
+      .getByRole("navigation", { name: "Pokédex research workspace" })
+      .getByRole("link", { name: "GraphQL Search" })
+      .click()
+    await expect(page).toHaveURL(/\/pokemon\/1#graphql-search$/)
+    await expect(graphqlSearchRegion).toBeFocused()
     await pokemonName.fill("Pikachu")
 
     expect(requestCount).toBe(0)
@@ -82,6 +88,19 @@ test.describe("GraphQL Pokémon research", () => {
     await expect(
       graphqlSearchRegion.getByRole("link", { name: /Pikachu/ }),
     ).toBeVisible()
+    expect(requestCount).toBe(1)
+
+    await graphqlSearchRegion.getByRole("link", { name: /Pikachu/ }).click()
+    await expect(page).toHaveURL(/\/pokemon\/25$/)
+    await expect(
+      page.getByRole("heading", { name: "Pikachu #0025" }),
+    ).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL(/\/pokemon\/1#graphql-search$/)
+    await expect(
+      page.getByRole("heading", { name: "Bulbasaur #0001" }),
+    ).toBeVisible()
+    await expect(graphqlSearchRegion).toBeInViewport()
     expect(requestCount).toBe(1)
   })
 })
