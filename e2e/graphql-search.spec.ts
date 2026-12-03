@@ -108,6 +108,72 @@ test.describe("GraphQL Pokémon research", () => {
 test.describe("mobile GraphQL Pokémon research", () => {
   test.use({ viewport: MOBILE_VIEWPORT })
 
+  test("keeps enlarged research focus above the mobile dossier identity", async ({
+    page,
+  }) => {
+    await page.goto("/pokemon/740")
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%"
+    })
+    const workspace = page.getByRole("navigation", {
+      name: "Pokédex research workspace",
+    })
+    const research = page.getByRole("region", { name: "GraphQL Search" })
+    await expect(
+      page
+        .getByRole("navigation", { name: "Pokémon catalog" })
+        .getByRole("link"),
+    ).toHaveCount(61)
+    await workspace.getByRole("link", { name: "GraphQL Search" }).click()
+    await expect(page).toHaveURL(/#graphql-search$/)
+    await expect(research.getByRole("heading")).toBeInViewport({ ratio: 1 })
+    await expect(research).toBeFocused()
+    await expect(
+      workspace.getByText("#0740 Crabominable", { exact: true }),
+    ).toBeInViewport({ ratio: 1 })
+    await expect(workspace.getByRole("link")).toHaveCount(3)
+    const links = await workspace.getByRole("link").evaluateAll((items) =>
+      items.map((item) => {
+        const { top, height } = item.getBoundingClientRect()
+        return { top, height }
+      }),
+    )
+    const rowCenter = links[0].top + links[0].height / 2
+    for (const link of links) {
+      expect(link.top).toBeLessThan(rowCenter)
+      expect(link.top + link.height).toBeGreaterThan(rowCenter)
+      expect(link.height).toBeGreaterThanOrEqual(48)
+    }
+    const barTop = await workspace.evaluate(
+      (element) => element.getBoundingClientRect().top,
+    )
+    const controls = research.locator("input,select,button")
+    await expect(controls).toHaveCount(10)
+    const fields = await controls.all()
+    const focusJourney = [
+      ...fields.map((control) => ({ control, key: "Tab" })),
+      ...fields
+        .slice(0, -1)
+        .reverse()
+        .map((control) => ({ control, key: "Shift+Tab" })),
+    ]
+    for (const { control, key } of focusJourney) {
+      await page.keyboard.press(key)
+      await expect(control).toBeFocused()
+      await expect
+        .poll(() =>
+          control.evaluate((element, top) => {
+            const { top: controlTop, bottom } = element.getBoundingClientRect()
+            const style = getComputedStyle(element)
+            const ring =
+              parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
+            return controlTop >= ring && bottom + ring <= top
+          }, barTop),
+        )
+        .toBe(true)
+    }
+  })
+
   test("keeps research controls contained and touchable", async ({ page }) => {
     await page.goto("/pokemon/1")
     await expect(
