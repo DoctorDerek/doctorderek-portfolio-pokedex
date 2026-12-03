@@ -35,6 +35,10 @@ describe("PokedexPageContent", () => {
       name: "Pokédex research workspace",
     })
 
+    expect(within(workspaceNavigation).getAllByRole("link")).toHaveLength(3)
+    expect(
+      within(workspaceNavigation).getByText("#0002 Ivysaur"),
+    ).toBeInTheDocument()
     expect(selectedPokemon).toBeInTheDocument()
     expect(
       selectedPokemon.compareDocumentPosition(localPokedex) &
