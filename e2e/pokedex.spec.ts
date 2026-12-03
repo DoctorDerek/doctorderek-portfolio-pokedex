@@ -155,6 +155,132 @@ test.describe("App Router Pokédex entry points", () => {
   })
 })
 
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 1440, height: 900 },
+]) {
+  test.describe(`workspace navigation at ${viewport.width}px`, () => {
+    const touch = viewport.width === 390
+    test.use({ viewport, hasTouch: touch })
+
+    test("lands on the research form and restores the dossier on Back and Forward", async ({
+      page,
+    }) => {
+      await page.goto("/pokemon/1")
+      const workspace = page.getByRole("navigation", {
+        name: "Pokédex research workspace",
+      })
+      const catalog = page.getByRole("navigation", { name: "Pokémon catalog" })
+      const searchLink = workspace.getByRole("link", { name: "GraphQL Search" })
+      const research = page.getByRole("region", { name: "GraphQL Search" })
+      const nameField = research.getByRole("searchbox", {
+        name: "Pokémon name",
+      })
+      await expect(catalog.getByRole("link")).toHaveCount(41)
+      const dossierIdentity = (number: string, name: string) =>
+        workspace.getByText(`#${number} ${name}`, { exact: true })
+      const initialIdentity = dossierIdentity("0001", "Bulbasaur")
+      if (touch) {
+        await expect(initialIdentity).toBeVisible()
+        const placement = await workspace.evaluate((element) => ({
+          bottom: element.getBoundingClientRect().bottom,
+          viewport: window.innerHeight,
+          links: Array.from(element.querySelectorAll("a"), (link) => {
+            const { height, bottom } = link.getBoundingClientRect()
+            return { height, clearance: window.innerHeight - bottom }
+          }),
+        }))
+        expect(placement.bottom).toBeCloseTo(placement.viewport, 0)
+        expect(placement.links).toHaveLength(3)
+        for (const link of placement.links) {
+          expect(link.height).toBeGreaterThanOrEqual(48)
+          expect(link.clearance).toBeGreaterThanOrEqual(32)
+        }
+      } else await expect(initialIdentity).toBeHidden()
+      if (touch) await searchLink.tap()
+      else await searchLink.press("Enter")
+
+      await expect(page).toHaveURL(/\/pokemon\/1#graphql-search$/)
+      await expect(research).toBeFocused()
+      for (const target of [research.getByRole("heading"), nameField]) {
+        await expect(target).toBeInViewport({ ratio: 1 })
+        await expect
+          .poll(() =>
+            target.evaluate((element) => {
+              const bounds = element.getBoundingClientRect()
+              return element.contains(
+                document.elementFromPoint(
+                  bounds.x + bounds.width / 2,
+                  bounds.y + bounds.height / 2,
+                ),
+              )
+            }),
+          )
+          .toBe(true)
+      }
+      await expect(catalog.getByRole("link")).toHaveCount(41)
+      await page.keyboard.press("Tab")
+      await expect(nameField).toBeFocused()
+
+      const localLink = workspace.getByRole("link", { name: "Local Pokédex" })
+      if (touch) await localLink.tap()
+      else await localLink.press("Enter")
+      const local = page.getByRole("region", { name: "Local Pokédex" })
+      await expect(page).toHaveURL(/\/pokemon\/1#local-pokedex$/)
+      await expect(local).toBeFocused()
+      await page.goBack()
+      await expect(page).toHaveURL(/\/pokemon\/1#graphql-search$/)
+      await expect(research).toBeFocused()
+      await page.goForward()
+      await expect(page).toHaveURL(/\/pokemon\/1#local-pokedex$/)
+      await expect(local).toBeFocused()
+      await local.getByRole("searchbox").fill("Pikachu")
+      await expect(catalog.getByRole("link")).toHaveCount(1)
+      if (touch) {
+        await initialIdentity.tap()
+        await expect(page).toHaveURL(/\/pokemon\/1#local-pokedex$/)
+        await expect(local.getByRole("searchbox")).toHaveValue("Pikachu")
+      }
+      await catalog.getByRole("link", { name: /Pikachu/ }).click()
+
+      const expectDossier = async (
+        route: RegExp,
+        href: string,
+        name: string,
+        number: string,
+      ) => {
+        const heading = `${name} #${number}`
+        if (touch) await expect(dossierIdentity(number, name)).toBeVisible()
+        await expect(page).toHaveURL(route)
+        await expect(
+          page.getByRole("heading", { name: heading, exact: true }),
+        ).toBeVisible()
+        await expect(page).toHaveTitle(`${heading} | Pokédex by @DoctorDerek`)
+        await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+          "href",
+          new RegExp(`${href}$`),
+        )
+        await expect(catalog.locator('[aria-current="page"]')).toHaveAttribute(
+          "href",
+          href,
+        )
+      }
+      await expectDossier(/\/pokemon\/25$/, "/pokemon/25", "Pikachu", "0025")
+      await page.goBack()
+      await expectDossier(
+        /\/pokemon\/1#local-pokedex$/,
+        "/pokemon/1",
+        "Bulbasaur",
+        "0001",
+      )
+      await expect(local).toBeInViewport()
+      await expect(local).toBeFocused()
+      await page.goForward()
+      await expectDossier(/\/pokemon\/25$/, "/pokemon/25", "Pikachu", "0025")
+    })
+  })
+}
+
 test.describe("mobile Pokédex", () => {
   test.use({ viewport: MOBILE_VIEWPORT })
 
