@@ -28,7 +28,7 @@ const PIKACHU_GRAPHQL_RESPONSE = {
 }
 
 test.describe("GraphQL Pokémon research", () => {
-  test("submits one bounded request and reuses the identical result", async ({
+  test("submits once, reuses the result and returns to the research workspace", async ({
     page,
   }) => {
     let requestCount = 0
@@ -66,6 +66,12 @@ test.describe("GraphQL Pokémon research", () => {
     const pokemonName = page.getByRole("searchbox", { name: "Pokémon name" })
     const graphqlSearch = page.getByRole("button", { name: "GraphQL Search" })
 
+    await page
+      .getByRole("navigation", { name: "Pokédex research workspace" })
+      .getByRole("link", { name: "GraphQL Search" })
+      .click()
+    await expect(page).toHaveURL(/\/pokemon\/1#graphql-search$/)
+    await expect(graphqlSearchRegion).toBeFocused()
     await pokemonName.fill("Pikachu")
 
     expect(requestCount).toBe(0)
@@ -83,11 +89,90 @@ test.describe("GraphQL Pokémon research", () => {
       graphqlSearchRegion.getByRole("link", { name: /Pikachu/ }),
     ).toBeVisible()
     expect(requestCount).toBe(1)
+
+    await graphqlSearchRegion.getByRole("link", { name: /Pikachu/ }).click()
+    await expect(page).toHaveURL(/\/pokemon\/25$/)
+    await expect(
+      page.getByRole("heading", { name: "Pikachu #0025" }),
+    ).toBeVisible()
+    await page.goBack()
+    await expect(page).toHaveURL(/\/pokemon\/1#graphql-search$/)
+    await expect(
+      page.getByRole("heading", { name: "Bulbasaur #0001" }),
+    ).toBeVisible()
+    await expect(graphqlSearchRegion).toBeInViewport()
+    expect(requestCount).toBe(1)
   })
 })
 
 test.describe("mobile GraphQL Pokémon research", () => {
   test.use({ viewport: MOBILE_VIEWPORT })
+
+  test("keeps enlarged research focus above the mobile dossier identity", async ({
+    page,
+  }) => {
+    await page.goto("/pokemon/740")
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%"
+    })
+    const workspace = page.getByRole("navigation", {
+      name: "Pokédex research workspace",
+    })
+    const research = page.getByRole("region", { name: "GraphQL Search" })
+    await expect(
+      page
+        .getByRole("navigation", { name: "Pokémon catalog" })
+        .getByRole("link"),
+    ).toHaveCount(61)
+    await workspace.getByRole("link", { name: "GraphQL Search" }).click()
+    await expect(page).toHaveURL(/#graphql-search$/)
+    await expect(research.getByRole("heading")).toBeInViewport({ ratio: 1 })
+    await expect(research).toBeFocused()
+    await expect(
+      workspace.getByText("#0740 Crabominable", { exact: true }),
+    ).toBeInViewport({ ratio: 1 })
+    await expect(workspace.getByRole("link")).toHaveCount(3)
+    const links = await workspace.getByRole("link").evaluateAll((items) =>
+      items.map((item) => {
+        const { top, height } = item.getBoundingClientRect()
+        return { top, height }
+      }),
+    )
+    const rowCenter = links[0].top + links[0].height / 2
+    for (const link of links) {
+      expect(link.top).toBeLessThan(rowCenter)
+      expect(link.top + link.height).toBeGreaterThan(rowCenter)
+      expect(link.height).toBeGreaterThanOrEqual(48)
+    }
+    const barTop = await workspace.evaluate(
+      (element) => element.getBoundingClientRect().top,
+    )
+    const controls = research.locator("input,select,button")
+    await expect(controls).toHaveCount(10)
+    const fields = await controls.all()
+    const focusJourney = [
+      ...fields.map((control) => ({ control, key: "Tab" })),
+      ...fields
+        .slice(0, -1)
+        .reverse()
+        .map((control) => ({ control, key: "Shift+Tab" })),
+    ]
+    for (const { control, key } of focusJourney) {
+      await page.keyboard.press(key)
+      await expect(control).toBeFocused()
+      await expect
+        .poll(() =>
+          control.evaluate((element, top) => {
+            const { top: controlTop, bottom } = element.getBoundingClientRect()
+            const style = getComputedStyle(element)
+            const ring =
+              parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
+            return controlTop >= ring && bottom + ring <= top
+          }, barTop),
+        )
+        .toBe(true)
+    }
+  })
 
   test("keeps research controls contained and touchable", async ({ page }) => {
     await page.goto("/pokemon/1")

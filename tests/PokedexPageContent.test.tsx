@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
+import { fireEvent, render, screen, within } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
 import ApplicationProviders from "@/app/providers"
 import PokedexPageContent from "@/components/PokedexPageContent"
 import { IVYSAUR_DOSSIER_FIXTURE } from "@/tests/fixtures/pokedex"
@@ -35,6 +35,10 @@ describe("PokedexPageContent", () => {
       name: "Pokédex research workspace",
     })
 
+    expect(within(workspaceNavigation).getAllByRole("link")).toHaveLength(3)
+    expect(
+      within(workspaceNavigation).getByText("#0002 Ivysaur"),
+    ).toBeInTheDocument()
     expect(selectedPokemon).toBeInTheDocument()
     expect(
       selectedPokemon.compareDocumentPosition(localPokedex) &
@@ -64,6 +68,24 @@ describe("PokedexPageContent", () => {
     expect(
       screen.queryByRole("link", { name: "1025 Pecharunt" }),
     ).not.toBeInTheDocument()
+  })
+
+  it("reveals the focused workspace field after Tab and leaves typing and blur alone", () => {
+    renderPokedexPageContent({ id: "2", pokemon: IVYSAUR_DOSSIER_FIXTURE })
+    const research = screen.getByRole("region", { name: "GraphQL Search" })
+    const field = within(research).getByRole("searchbox", {
+      name: "Pokémon name",
+    })
+    const scroll = vi.spyOn(field, "scrollIntoView")
+    fireEvent.keyUp(field, { key: "Tab" })
+    field.focus()
+    fireEvent.keyUp(field, { key: "p" })
+    expect(scroll).not.toHaveBeenCalled()
+    fireEvent.keyUp(field, { key: "Tab", shiftKey: true })
+    expect(scroll).toHaveBeenCalledExactlyOnceWith({
+      block: "nearest",
+      inline: "nearest",
+    })
   })
 
   it("reports a missing selected Pokémon without rendering an empty shell", () => {

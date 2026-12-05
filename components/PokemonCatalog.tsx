@@ -60,7 +60,7 @@ export default function PokemonCatalog({
         id={POKEDEX_WORKSPACE_SECTION_IDS.localPokedex}
         aria-labelledby="local-pokedex-heading"
         tabIndex={-1}
-        className="bg-surface relative order-2 flex w-full scroll-mt-20 flex-col text-sm md:order-1 md:min-h-0"
+        className="bg-surface relative order-2 flex w-full scroll-mt-3 flex-col text-sm md:order-1 md:min-h-0 md:scroll-mt-20"
       >
         <div className="border-outline border-b px-3 py-3 md:px-4">
           <h2 id="local-pokedex-heading" className="text-xl font-bold">

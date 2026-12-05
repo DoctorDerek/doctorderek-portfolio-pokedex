@@ -13,7 +13,6 @@ import type { PokemonCatalogExpansionDirection } from "@/utils/pokemonCatalog"
 const POKEMON_CATALOG_PRELOAD_DISTANCE_PIXELS = 800
 const POKEMON_CATALOG_INITIAL_EXPANSION_MULTIPLIER = 1
 const POKEMON_CATALOG_PRELOAD_EXPANSIONS_PER_GESTURE = 2
-const POKEMON_CATALOG_WINDOW_PRELOAD_DISTANCE_PIXELS = 1_200
 
 export default function ProgressivePokemonCatalogList({
   currentPokemonId,
@@ -159,7 +158,13 @@ export default function ProgressivePokemonCatalogList({
   }, [expandCatalogRange])
 
   useEffect(() => {
+    let previousScrollY = window.scrollY
+
     const handleWindowScroll = () => {
+      const scrollY = window.scrollY
+      const scrollDelta = scrollY - previousScrollY
+      previousScrollY = scrollY
+
       const navigation = navigationReference.current
       const beforeSentinel = beforeSentinelReference.current
       const afterSentinel = afterSentinelReference.current
@@ -168,20 +173,30 @@ export default function ProgressivePokemonCatalogList({
         !navigation ||
         !beforeSentinel ||
         !afterSentinel ||
+        scrollDelta === 0 ||
         navigation.scrollHeight > navigation.clientHeight
       )
         return
 
-      const beforeBounds = beforeSentinel.getBoundingClientRect()
-      const afterBounds = afterSentinel.getBoundingClientRect()
+      const viewportHeight = window.innerHeight
+      const viewportMiddle = viewportHeight / 2
+      const catalogStart = beforeSentinel.getBoundingClientRect().bottom
+      const catalogEnd = afterSentinel.getBoundingClientRect().top
 
-      if (
-        beforeBounds.bottom >=
-          -POKEMON_CATALOG_WINDOW_PRELOAD_DISTANCE_PIXELS ||
-        afterBounds.top <=
-          window.innerHeight + POKEMON_CATALOG_WINDOW_PRELOAD_DISTANCE_PIXELS
-      )
-        handleBoundaryApproach()
+      if (catalogStart > viewportMiddle || catalogEnd < viewportMiddle) return
+
+      if (scrollDelta > 0) {
+        if (canExpandAfter && catalogEnd - viewportHeight <= viewportHeight)
+          expandCatalogRange(
+            "after",
+            POKEMON_CATALOG_PRELOAD_EXPANSIONS_PER_GESTURE,
+          )
+      } else if (canExpandBefore && catalogStart >= -viewportHeight) {
+        expandCatalogRange(
+          "before",
+          POKEMON_CATALOG_PRELOAD_EXPANSIONS_PER_GESTURE,
+        )
+      }
     }
 
     window.addEventListener("scroll", handleWindowScroll, { passive: true })
@@ -189,7 +204,7 @@ export default function ProgressivePokemonCatalogList({
     return () => {
       window.removeEventListener("scroll", handleWindowScroll)
     }
-  }, [handleBoundaryApproach])
+  }, [canExpandAfter, canExpandBefore, expandCatalogRange])
 
   useLayoutEffect(() => {
     const navigation = navigationReference.current
