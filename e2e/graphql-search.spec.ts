@@ -118,6 +118,9 @@ test.describe("mobile GraphQL Pokémon research", () => {
     const workspace = page.getByRole("navigation", {
       name: "Pokédex research workspace",
     })
+    await workspace.evaluate((element) => {
+      element.style.letterSpacing = "0.12em"
+    })
     const research = page.getByRole("region", { name: "GraphQL Search" })
     await expect(
       page
@@ -128,25 +131,32 @@ test.describe("mobile GraphQL Pokémon research", () => {
     await expect(page).toHaveURL(/#graphql-search$/)
     await expect(research.getByRole("heading")).toBeInViewport({ ratio: 1 })
     await expect(research).toBeFocused()
-    await expect(
-      workspace.getByText("#0740 Crabominable", { exact: true }),
-    ).toBeInViewport({ ratio: 1 })
-    await expect(workspace.getByRole("link")).toHaveCount(3)
-    const links = await workspace.getByRole("link").evaluateAll((items) =>
-      items.map((item) => {
-        const { top, height } = item.getBoundingClientRect()
-        return { top, height }
-      }),
-    )
-    const rowCenter = links[0].top + links[0].height / 2
-    for (const link of links) {
-      expect(link.top).toBeLessThan(rowCenter)
-      expect(link.top + link.height).toBeGreaterThan(rowCenter)
-      expect(link.height).toBeGreaterThanOrEqual(48)
-    }
-    const barTop = await workspace.evaluate(
+    const identity = workspace.getByText("#0740 Crabominable", { exact: true })
+    await expect(identity).toBeInViewport({ ratio: 1 })
+    const identityTop = await identity.evaluate(
       (element) => element.getBoundingClientRect().top,
     )
+    const links = workspace.getByRole("link")
+    await expect(links).toHaveText([
+      "Dossier",
+      "Local Pokédex",
+      "GraphQL Search",
+    ])
+    for (const link of await links.all()) {
+      await expect(link).toBeInViewport({ ratio: 1 })
+      const bounds = await link.evaluate((element) => {
+        const { bottom, height } = element.getBoundingClientRect()
+        return {
+          bottom,
+          height,
+          contentWidth: element.scrollWidth,
+          availableWidth: element.clientWidth,
+        }
+      })
+      expect(bounds.bottom).toBeLessThanOrEqual(identityTop)
+      expect(bounds.height).toBeGreaterThanOrEqual(48)
+      expect(bounds.contentWidth).toBeLessThanOrEqual(bounds.availableWidth)
+    }
     const controls = research.locator("input,select,button")
     await expect(controls).toHaveCount(10)
     const fields = await controls.all()
@@ -161,15 +171,21 @@ test.describe("mobile GraphQL Pokémon research", () => {
       await page.keyboard.press(key)
       await expect(control).toBeFocused()
       await expect
-        .poll(() =>
-          control.evaluate((element, top) => {
-            const { top: controlTop, bottom } = element.getBoundingClientRect()
-            const style = getComputedStyle(element)
-            const ring =
-              parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
-            return controlTop >= ring && bottom + ring <= top
-          }, barTop),
-        )
+        .poll(async () => {
+          const [focus, dockTop] = await Promise.all([
+            control.evaluate((element) => {
+              const { top, bottom } = element.getBoundingClientRect()
+              const style = getComputedStyle(element)
+              const ring =
+                parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset)
+              return { top: top - ring, bottom: bottom + ring }
+            }),
+            workspace.evaluate(
+              (element) => element.getBoundingClientRect().top,
+            ),
+          ])
+          return focus.top >= 0 && focus.bottom <= dockTop
+        })
         .toBe(true)
     }
   })
