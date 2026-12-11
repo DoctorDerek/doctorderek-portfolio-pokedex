@@ -25,7 +25,7 @@ jobs:
       contents: read
       pull-requests: write
       id-token: write
-    uses: DoctorDerek/DoctorDerekCICD/.github/workflows/playwright.yml@55ef8996ae20c718d70e881faf827f7fbd70ef56
+    uses: DoctorDerek/DoctorDerekCICD/.github/workflows/playwright.yml@06222a4796577fab3ba5e0dba5974c0a22339f0d
     with:
       trusted-oidc: true
       shared-preview-smoke-grep: "redirects the root to the canonical first dossier$"
@@ -36,4 +36,4 @@ jobs:
       actions: write
       deployments: read
       pull-requests: read
-    uses: DoctorDerek/DoctorDerekCICD/.github/workflows/recover-playwright.yml@55ef8996ae20c718d70e881faf827f7fbd70ef56
+    uses: DoctorDerek/DoctorDerekCICD/.github/workflows/recover-playwright.yml@06222a4796577fab3ba5e0dba5974c0a22339f0d

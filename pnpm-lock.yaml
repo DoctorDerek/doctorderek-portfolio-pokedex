@@ -102,8 +102,8 @@ importers:
         specifier: ^1
         version: 1.2.1
       doctorderek-cicd:
-        specifier: git+https://github.com/DoctorDerek/DoctorDerekCICD.git#55ef8996ae20c718d70e881faf827f7fbd70ef56
-        version: https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/55ef8996ae20c718d70e881faf827f7fbd70ef56(@playwright/test@1.61.1)
+        specifier: git+https://github.com/DoctorDerek/DoctorDerekCICD.git#06222a4796577fab3ba5e0dba5974c0a22339f0d
+        version: https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/06222a4796577fab3ba5e0dba5974c0a22339f0d(@playwright/test@1.61.1)
       eslint:
         specifier: ^9
         version: 9.39.4(jiti@2.7.0)
@@ -2301,8 +2301,8 @@ packages:
   devtools-protocol@0.0.1704951:
     resolution: {integrity: sha512-GQhQOs9u/Mvm1zMtJIH872JS4AskuZdUSsPNPk4ChahtWAUqgz6atEtIsMt+nO7MqF1Ic4HxII/k8Cu36JivNg==}
 
-  doctorderek-cicd@https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/55ef8996ae20c718d70e881faf827f7fbd70ef56:
-    resolution: {gitHosted: true, integrity: sha512-+rAcs7GtcYxSlQWOg5NLolxYk2x53hzLr6heb7cUl97V1aV1M2e8XQSMgvy2u8RaVjw+QuP4xTAbv70jszI/Xg==, tarball: https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/55ef8996ae20c718d70e881faf827f7fbd70ef56}
+  doctorderek-cicd@https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/06222a4796577fab3ba5e0dba5974c0a22339f0d:
+    resolution: {gitHosted: true, integrity: sha512-UVgiye6Mfi4K+bykk8bOVSKVT1Z4rBX7kdtjkUOW1V3RxC9OGs3icGN3uiQrwCV0NDty5XF49UROZMhLkmwS6w==, tarball: https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/06222a4796577fab3ba5e0dba5974c0a22339f0d}
     version: 0.0.0
     engines: {node: 24.x}
     peerDependencies:
@@ -6754,7 +6754,7 @@ snapshots:
 
   devtools-protocol@0.0.1704951: {}
 
-  doctorderek-cicd@https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/55ef8996ae20c718d70e881faf827f7fbd70ef56(@playwright/test@1.61.1):
+  doctorderek-cicd@https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/06222a4796577fab3ba5e0dba5974c0a22339f0d(@playwright/test@1.61.1):
     dependencies:
       '@playwright/test': 1.61.1
       '@types/http-cache-semantics': 4.2.0
