@@ -25,8 +25,9 @@ export default function ProgressivePokemonCatalogList({
   const beforeSentinelReference = useRef<HTMLDivElement>(null)
   const afterSentinelReference = useRef<HTMLDivElement>(null)
   const pendingPrependAnchorReference = useRef<{
-    offsetTop: number
     pokemonId: number
+    scrollContainer: HTMLElement | Window
+    viewportTop: number
   } | null>(null)
   const hasPositionedCurrentPokemonReference = useRef(false)
   const hasPreparedInitialBufferReference = useRef(false)
@@ -47,6 +48,7 @@ export default function ProgressivePokemonCatalogList({
     (
       direction: PokemonCatalogExpansionDirection,
       expansionMultiplier: number,
+      scrollContainer?: HTMLElement | Window,
     ) => {
       const navigation = navigationReference.current
       const firstVisiblePokemon = visiblePokemons[0]
@@ -66,8 +68,9 @@ export default function ProgressivePokemonCatalogList({
         if (!anchor) return false
 
         pendingPrependAnchorReference.current = {
-          offsetTop: anchor.offsetTop,
           pokemonId: firstVisiblePokemon.id,
+          scrollContainer: scrollContainer ?? navigation,
+          viewportTop: anchor.getBoundingClientRect().top,
         }
       }
 
@@ -173,6 +176,7 @@ export default function ProgressivePokemonCatalogList({
         !navigation ||
         !beforeSentinel ||
         !afterSentinel ||
+        isRestoringScrollPositionReference.current ||
         scrollDelta === 0 ||
         navigation.scrollHeight > navigation.clientHeight
       )
@@ -195,6 +199,7 @@ export default function ProgressivePokemonCatalogList({
         expandCatalogRange(
           "before",
           POKEMON_CATALOG_PRELOAD_EXPANSIONS_PER_GESTURE,
+          window,
         )
       }
     }
@@ -222,12 +227,15 @@ export default function ProgressivePokemonCatalogList({
     )
 
     if (anchor) {
-      const restoredScrollTop =
-        navigation.scrollTop + anchor.offsetTop - pendingAnchor.offsetTop
+      const displacement =
+        anchor.getBoundingClientRect().top - pendingAnchor.viewportTop
 
-      if (restoredScrollTop !== navigation.scrollTop) {
+      if (displacement !== 0) {
         isRestoringScrollPositionReference.current = true
-        navigation.scrollTop = restoredScrollTop
+        pendingAnchor.scrollContainer.scrollBy({
+          top: displacement,
+          behavior: "instant",
+        })
         window.requestAnimationFrame(() => {
           isRestoringScrollPositionReference.current = false
         })

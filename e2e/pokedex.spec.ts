@@ -467,6 +467,9 @@ test.describe("mobile Pokédex", () => {
     const links = catalog.getByRole("link")
     await expect(links).toHaveCount(61)
 
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty("overflow-anchor", "none")
+    })
     await page.mouse.wheel(0, 900)
     await expect
       .poll(() => page.evaluate(() => window.scrollY))

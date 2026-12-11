@@ -42,6 +42,16 @@ function mockAnimationFrameQueue() {
   return animationFrameCallbacks
 }
 
+function setPrependGeometry(navigation: HTMLElement, afterTop: number) {
+  const anchor = navigation.querySelector<HTMLElement>(
+    "[data-pokemon-id='490']",
+  )
+  if (!anchor) throw new Error("The original catalog anchor is unavailable.")
+  vi.spyOn(anchor, "getBoundingClientRect")
+    .mockReturnValueOnce(DOMRect.fromRect({ y: 100 }))
+    .mockReturnValue(DOMRect.fromRect({ y: afterTop }))
+}
+
 function flushAnimationFrame(
   animationFrameCallbacks: Array<FrameRequestCallback>,
 ) {
@@ -360,20 +370,7 @@ describe("ProgressivePokemonCatalogList", () => {
     const navigation = screen.getByRole("navigation", {
       name: "Pokémon catalog",
     })
-    const originalFirstPokemon = navigation.querySelector<HTMLElement>(
-      "[data-pokemon-id='490']",
-    )
-
-    if (!originalFirstPokemon)
-      throw new Error("The original catalog anchor is unavailable.")
-
-    Object.defineProperty(originalFirstPokemon, "offsetTop", {
-      configurable: true,
-      get: () =>
-        navigation.querySelectorAll("[data-pokemon-id]").length > 21
-          ? 740
-          : 100,
-    })
+    setPrependGeometry(navigation, 740)
     approachCatalogBoundary(50)
     fireEvent.scroll(navigation)
     flushAnimationFrame(animationFrameCallbacks)
@@ -526,24 +523,58 @@ describe("ProgressivePokemonCatalogList", () => {
     const navigation = screen.getByRole("navigation", {
       name: "Pokémon catalog",
     })
-    const originalFirstPokemon = navigation.querySelector<HTMLElement>(
-      "[data-pokemon-id='490']",
-    )
-
-    if (!originalFirstPokemon)
-      throw new Error("The original catalog anchor is unavailable.")
-
-    Object.defineProperty(originalFirstPokemon, "offsetTop", {
-      configurable: true,
-      get: () =>
-        navigation.querySelectorAll("[data-pokemon-id]").length > 21
-          ? 740
-          : 100,
-    })
+    const paneScroll = vi.spyOn(navigation, "scrollBy")
+    const pageScroll = vi.spyOn(window, "scrollBy")
+    setPrependGeometry(navigation, 740)
     approachCatalogBoundary(50)
 
-    expect(navigation.scrollTop).toBe(690)
+    expect(paneScroll).toHaveBeenCalledExactlyOnceWith({
+      top: 640,
+      behavior: "instant",
+    })
+    expect(pageScroll).not.toHaveBeenCalled()
   })
+
+  it.each([100, 740])(
+    "restores only the residual page displacement when a prepended anchor lands at %i",
+    (afterTop) => {
+      const windowScroll = vi
+        .spyOn(window, "scrollY", "get")
+        .mockReturnValue(500)
+      render(
+        <ProgressivePokemonCatalogList
+          currentPokemonId={500}
+          pokemons={POKEMON_CATALOG}
+        />,
+      )
+      const navigation = screen.getByRole("navigation", {
+        name: "Pokémon catalog",
+      })
+      vi.spyOn(
+        navigation.firstElementChild!,
+        "getBoundingClientRect",
+      ).mockReturnValue(DOMRect.fromRect({ y: 0 }))
+      vi.spyOn(
+        navigation.lastElementChild!,
+        "getBoundingClientRect",
+      ).mockReturnValue(DOMRect.fromRect({ y: window.innerHeight * 4 }))
+      const paneScroll = vi.spyOn(navigation, "scrollBy")
+      const pageScroll = vi
+        .spyOn(window, "scrollBy")
+        .mockImplementation(() => {})
+      setPrependGeometry(navigation, afterTop)
+      windowScroll.mockReturnValue(300)
+      fireEvent.scroll(window)
+      expect(getRenderedPokemonHrefs().at(0)).toBe("/pokemon/450")
+      expect(paneScroll).not.toHaveBeenCalled()
+      if (afterTop === 100) expect(pageScroll).not.toHaveBeenCalled()
+      else
+        expect(pageScroll).toHaveBeenCalledExactlyOnceWith({
+          top: 640,
+          behavior: "instant",
+        })
+    },
+  )
 
   it("keeps its scroll position when a prepend anchor disappears", () => {
     render(
