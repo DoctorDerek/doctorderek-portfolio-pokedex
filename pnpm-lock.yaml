@@ -102,8 +102,8 @@ importers:
         specifier: ^1
         version: 1.2.1
       doctorderek-cicd:
-        specifier: git+https://github.com/DoctorDerek/DoctorDerekCICD.git#383dcd84ad171d48b475287edfb5154b84744e1a
-        version: https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/383dcd84ad171d48b475287edfb5154b84744e1a(@playwright/test@1.61.1)
+        specifier: git+https://github.com/DoctorDerek/DoctorDerekCICD.git#55ef8996ae20c718d70e881faf827f7fbd70ef56
+        version: https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/55ef8996ae20c718d70e881faf827f7fbd70ef56(@playwright/test@1.61.1)
       eslint:
         specifier: ^9
         version: 9.39.4(jiti@2.7.0)
@@ -1540,6 +1540,9 @@ packages:
   '@types/gensync@1.0.5':
     resolution: {integrity: sha512-MbsRCT7mTikHwKZ0X+LVUTLRrZZRLipTuXEO9qOYO+zmjMVk81axyClMROf6uoPD9MRVu46bx8zoR0Ad9q3NAg==}
 
+  '@types/http-cache-semantics@4.2.0':
+    resolution: {integrity: sha512-L3LgimLHXtGkWikKnsPg0/VFx9OGZaC+eN1u4r+OB1XRqH3meBIAVC2zr1WdMH+RHmnRkqliQAOHNJ/E0j/e0Q==}
+
   '@types/jsesc@2.5.1':
     resolution: {integrity: sha512-9VN+6yxLOPLOav+7PwjZbxiID2bVaeq0ED4qSQmdQTdjnXJSaCVKTR58t15oqH1H5t8Ng2ZX1SabJVoN9Q34bw==}
 
@@ -2298,8 +2301,8 @@ packages:
   devtools-protocol@0.0.1704951:
     resolution: {integrity: sha512-GQhQOs9u/Mvm1zMtJIH872JS4AskuZdUSsPNPk4ChahtWAUqgz6atEtIsMt+nO7MqF1Ic4HxII/k8Cu36JivNg==}
 
-  doctorderek-cicd@https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/383dcd84ad171d48b475287edfb5154b84744e1a:
-    resolution: {gitHosted: true, integrity: sha512-+I1nF172FCrlBBt9FES0DJRJL7Li0FdQT9PNAiTkfAzaHImBL59VMaF4ajMWP1KBDSn29NODZdIRwcT4XLQEoA==, tarball: https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/383dcd84ad171d48b475287edfb5154b84744e1a}
+  doctorderek-cicd@https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/55ef8996ae20c718d70e881faf827f7fbd70ef56:
+    resolution: {gitHosted: true, integrity: sha512-+rAcs7GtcYxSlQWOg5NLolxYk2x53hzLr6heb7cUl97V1aV1M2e8XQSMgvy2u8RaVjw+QuP4xTAbv70jszI/Xg==, tarball: https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/55ef8996ae20c718d70e881faf827f7fbd70ef56}
     version: 0.0.0
     engines: {node: 24.x}
     peerDependencies:
@@ -2811,6 +2814,9 @@ packages:
 
   html-escaper@2.0.2:
     resolution: {integrity: sha512-H2iMtd0I4Mt5eYiapRdIDjp+XzelXQ0tFE4JS7YFwFevXXMmOp9myNrUvCg0D6ws8iqkRPBfKHgbwig1SmlLfg==}
+
+  http-cache-semantics@4.3.0:
+    resolution: {integrity: sha512-M5t5LlJpS1UHMjvwRQVdFHvPISGeLAxNcrWuJkeGh0KxsqCHZ1O3NXZU/8x7cD0BDcGW8kapxMKTvwlqrNkHkA==}
 
   http-link-header@1.1.4:
     resolution: {integrity: sha512-xT3GPW6/ZbGuw4UvwHqErSCEjNUlwbQJuZn9/q5U4WEKfp2kENVCAlousG1zLxHeaQ/ffOHUNpWamvkbBW0eNw==}
@@ -5956,6 +5962,8 @@ snapshots:
 
   '@types/gensync@1.0.5': {}
 
+  '@types/http-cache-semantics@4.2.0': {}
+
   '@types/jsesc@2.5.1': {}
 
   '@types/json-schema@7.0.15': {}
@@ -6746,9 +6754,11 @@ snapshots:
 
   devtools-protocol@0.0.1704951: {}
 
-  doctorderek-cicd@https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/383dcd84ad171d48b475287edfb5154b84744e1a(@playwright/test@1.61.1):
+  doctorderek-cicd@https://codeload.github.com/DoctorDerek/DoctorDerekCICD/tar.gz/55ef8996ae20c718d70e881faf827f7fbd70ef56(@playwright/test@1.61.1):
     dependencies:
       '@playwright/test': 1.61.1
+      '@types/http-cache-semantics': 4.2.0
+      http-cache-semantics: 4.3.0
       jiti: 2.7.0
 
   doctrine@2.1.0:
@@ -7414,6 +7424,8 @@ snapshots:
     optional: true
 
   html-escaper@2.0.2: {}
+
+  http-cache-semantics@4.3.0: {}
 
   http-link-header@1.1.4: {}
 
