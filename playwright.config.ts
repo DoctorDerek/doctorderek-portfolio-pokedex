@@ -30,6 +30,16 @@ export default defineConfig({
       name: "webkit",
       use: { ...devices["Desktop Safari"] },
     },
+    ...(process.env.PLAYWRIGHT_PREVIEW_DEPLOYMENT_URL
+      ? [
+          {
+            name: "live-pokeapi",
+            testMatch: "**/graphql-search.preview.ts",
+            retries: 0,
+            use: devices["Desktop Chrome"],
+          },
+        ]
+      : []),
   ],
   ...(process.env.PLAYWRIGHT_TEST_BASE_URL
     ? {}
