@@ -88,6 +88,39 @@ describe("PokedexPageContent", () => {
     })
   })
 
+  it("clears the sticky workspace by the actual overlap when research has keyboard focus", () => {
+    renderPokedexPageContent({ id: "2", pokemon: IVYSAUR_DOSSIER_FIXTURE })
+    const dock = screen.getByRole("navigation", {
+      name: "Pokédex research workspace",
+    })
+    const research = screen.getByRole("region", { name: "GraphQL Search" })
+    const field = within(research).getByRole("searchbox", {
+      name: "Pokémon name",
+    })
+    dock.style.position = "sticky"
+    field.style.scrollMarginBottom = "16px"
+    const edge = vi
+      .spyOn(dock, "getBoundingClientRect")
+      .mockReturnValue(DOMRect.fromRect({ y: 450 }))
+    vi.spyOn(field, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ y: 400, height: 74 }),
+    )
+    const scroll = vi.spyOn(window, "scrollBy").mockImplementation(() => {})
+    try {
+      field.focus()
+      fireEvent.keyUp(field, { key: "Tab" })
+      expect(scroll).toHaveBeenCalledExactlyOnceWith({
+        top: 40,
+        behavior: "instant",
+      })
+      edge.mockReturnValue(DOMRect.fromRect({ y: 520 }))
+      fireEvent.keyUp(field, { key: "Tab", shiftKey: true })
+      expect(scroll).toHaveBeenCalledTimes(1)
+    } finally {
+      scroll.mockRestore()
+    }
+  })
+
   it("reports a missing selected Pokémon without rendering an empty shell", () => {
     renderPokedexPageContent({ id: "1026", pokemon: undefined })
 

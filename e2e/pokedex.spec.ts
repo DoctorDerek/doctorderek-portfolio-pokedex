@@ -1,5 +1,8 @@
+import { writeFile } from "node:fs/promises"
 import { expect, type Locator, type Page } from "@playwright/test"
+import { createPokemonArtworkUrl } from "@/data/pokemonArtwork"
 import { test } from "@/e2e/fixtures"
+import spriteDelivery from "@/e2e/spriteDelivery"
 
 const MOBILE_VIEWPORT = { width: 320, height: 800 }
 const DESKTOP_VIEWPORT = { width: 1280, height: 720 }
@@ -61,13 +64,36 @@ test.describe("App Router Pokédex entry points", () => {
 
   test("redirects the root to the canonical first dossier", async ({
     page,
-  }) => {
-    await page.goto("/")
+  }, testInfo) => {
+    const [sprite] = await Promise.all([
+      page.waitForResponse((response) => {
+        const url = new URL(response.url())
+        return (
+          url.pathname === "/_next/image" &&
+          url.searchParams.get("url") === createPokemonArtworkUrl(1)
+        )
+      }),
+      page.goto("/"),
+    ])
 
     await expect(page).toHaveURL(/\/pokemon\/1$/)
     await expect(
       page.getByRole("heading", { level: 2, name: "Bulbasaur #0001" }),
     ).toBeVisible()
+    const delivery = spriteDelivery(sprite)
+    await writeFile(
+      testInfo.outputPath("bulbasaur-sprite.json"),
+      JSON.stringify(delivery),
+    )
+    expect(delivery.status).toBe(200)
+    expect(delivery.contentType).toMatch(/^image\/webp\b/i)
+    const portrait = page.getByRole("img", { name: "Bulbasaur", exact: true })
+    expect(
+      await portrait.evaluate(async (image: HTMLImageElement) => {
+        await image.decode()
+        return image.naturalWidth
+      }),
+    ).toBeGreaterThan(0)
   })
 
   test("rejects dossier numbers outside the generated static catalog", async ({
@@ -441,6 +467,9 @@ test.describe("mobile Pokédex", () => {
     const links = catalog.getByRole("link")
     await expect(links).toHaveCount(61)
 
+    await page.evaluate(() => {
+      document.documentElement.style.setProperty("overflow-anchor", "none")
+    })
     await page.mouse.wheel(0, 900)
     await expect
       .poll(() => page.evaluate(() => window.scrollY))

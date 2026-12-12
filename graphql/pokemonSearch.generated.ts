@@ -123,7 +123,7 @@ export const PokemonSearchResultFragmentDoc = new TypedDocumentString(
   { fragmentName: "PokemonSearchResult" },
 )
 export const AdvancedPokemonSearchDocument = new TypedDocumentString(`
-    query AdvancedPokemonSearch($namePattern: String!, $typePattern: String!, $generationPattern: String!, $legendaryStatuses: [Boolean!]!, $mythicalStatuses: [Boolean!]!, $minimumBaseExperience: Int!, $maximumPokemonId: Int!, $limit: Int!, $orderByNumber: Boolean!, $orderByName: Boolean!, $orderByBaseExperience: Boolean!) {
+    query AdvancedPokemonSearch($namePattern: String!, $typePattern: String!, $generationPattern: String!, $legendaryStatuses: [Boolean!]!, $mythicalStatuses: [Boolean!]!, $minimumBaseExperience: smallint!, $maximumPokemonId: Int!, $limit: Int!, $orderByNumber: Boolean!, $orderByName: Boolean!, $orderByBaseExperience: Boolean!) {
   byNumber: pokemon(
     limit: $limit
     order_by: [{id: asc}]

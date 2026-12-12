@@ -5,7 +5,7 @@ query AdvancedPokemonSearch(
   $generationPattern: String!
   $legendaryStatuses: [Boolean!]!
   $mythicalStatuses: [Boolean!]!
-  $minimumBaseExperience: Int!
+  $minimumBaseExperience: smallint!
   $maximumPokemonId: Int!
   $limit: Int!
   $orderByNumber: Boolean!
