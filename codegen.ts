@@ -2,6 +2,9 @@ import type { CodegenConfig } from "@graphql-codegen/cli"
 
 const config: CodegenConfig = {
   overwrite: true,
+  config: {
+    scalars: { smallint: "number" },
+  },
   generates: {
     "./graphql/pokeapi.generated.ts": {
       schema: "https://graphql.pokeapi.co/v1beta2",
